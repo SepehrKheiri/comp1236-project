@@ -33,30 +33,32 @@ hexagonal_numbers() {
     echo " "
     echo "Specify range"
 
+    while true; do
     read -p 'Start: ' first
     read -p 'End: ' last
 
-    echo " "
+    if ! [[ "$first" =~ ^[0-9]+$ ]] || ! [[ "$last" =~ ^[0-9]+$ ]]; then
+    echo "Invalid input. Please enter whole numbers."
+else
+    first=$((10#$first))
+    last=$((10#$last))
 
-    #  Check negative range
-    if [ $first -lt 0 ] || [ $last -lt 0 ]; then
-        echo "The ranges cannot be negative"
-        return
-    fi
-
-    # Check end range is greater than start range"
-    if [ $first -gt $last ]; then
+    if [ "$first" -gt "$last" ]; then
         echo "The start range cannot be greater than the end range"
-        return
+    else
+        break
     fi
+fi
+done
+echo " "
 
-    local start=$((first+1))
+    local start=$first
     local count_odd=0
     local count_even=0
     local sum_odd=0
     local sum_even=0
 
-    while [ $start -lt $last ]; do
+while [ $start -le $last ]; do
         is_hexagonal_number $start
         local is_hex=$?
 
@@ -88,7 +90,7 @@ hexagonal_numbers() {
 # Checks that an input is a positive whole number (1, 2, 3 ...)
 # The test fails for letters, decimals and empty input, so those return false too
 is_positive_integer() {
-    if [ "$1" -gt 0 ] 2>/dev/null; then
+    if [[ "$1" =~ ^[0-9]+$ ]] && [ "$((10#$1))" -gt 0 ]; then
         return 0 # true
     else
         return 1 # false
@@ -103,11 +105,11 @@ read_positive_integer() {
     while true; do
         read -p "$prompt" input
 
-        is_positive_integer $input
+        is_positive_integer "$input"
         local is_valid=$?
 
         if [ $is_valid -eq 0 ]; then
-            NUMBER=$input
+            NUMBER=$((10#$input))
             return 0
         fi
 
@@ -187,17 +189,60 @@ square_numbers() {
     echo "Total numbers found: $sum_count"
 }
 
+    is_nonnegative_integer() {
+    if [[ "$1" =~ ^[0-9]+$ ]] && [ "$((10#$1))" -ge 0 ]; then
+        return 0
+    else
+        return 1
+    fi
+}
+
+read_nonnegative_integer() {
+    local prompt=$1
+
+    while true; do
+        read -p "$prompt" input
+
+        if is_nonnegative_integer "$input"; then
+            NUMBER=$((10#$input))
+            return 0
+        fi
+
+        echo "Invalid input. Please enter a non-negative whole number."
+    done
+}
+
 quadratic_sequence() {
+
     echo " "
     echo "Quadratic Sequence"
     echo " "
+    read_nonnegative_integer 'Enter a: '
+    local a=$NUMBER
 
-    read -p 'Enter a: ' a
-    read -p 'Enter b: ' b
-    read -p 'Enter c: ' c
-    read -p 'Enter starting position (n1): ' n1
-    read -p 'Enter ending position (n2): ' n2
-    read -p 'Enter positive integer x: ' x
+    read_nonnegative_integer 'Enter b: '
+    local b=$NUMBER
+
+    read_nonnegative_integer 'Enter c: '
+    local c=$NUMBER
+
+    read_positive_integer 'Enter starting position (n1): '
+    local n1=$NUMBER
+
+    while true; do
+        read_positive_integer 'Enter ending position (n2): '
+        local n2=$NUMBER
+
+        if [ "$n2" -ge "$n1" ]; then
+            break
+        fi
+
+        echo "Invalid input. Ending position must be greater than or equal to starting position."
+    done
+
+    read_positive_integer 'Enter positive integer x: '
+    local x=$NUMBER
+
 
     local n=$n1
     local sum=0
@@ -295,11 +340,12 @@ get_task_choice() {
     while true; do
         read -p 'Task: ' task
 
-        if [ "$task" = "exit" ]; then
-            exit 0
+        if [ "$task" = "exit" ] || [ "$task" = "EXIT" ] || [ "$task" = "Exit" ]; then
+        echo "Exiting the application. Goodbye!"
+        exit 0
         fi
 
-        validate_task $task
+        validate_task "$task"
         local is_valid=$?
 
         if [ $is_valid -eq 1 ]; then
@@ -319,7 +365,7 @@ verify() {
     local password="k99"
     local password_attempts=0
 
-    while [ $max_attempts -ge $password_attempts ]; do
+    while [ "$password_attempts" -lt "$max_attempts" ]; do
         read -p 'Enter Password: ' pswd
         ((password_attempts+=1))
 
@@ -337,6 +383,7 @@ verify() {
     done
 }
 
+
 main() {
     verify
     local is_verified=$?
@@ -346,28 +393,32 @@ main() {
     fi
 
     while true; do
-         get_task_choice
+        get_task_choice
 
-        if [ "$TASK" = "H" ] || [ "$TASK" = "h" ]; then
-            hexagonal_numbers
-        elif [ "$TASK" = "S" ] || [ "$TASK" = "s" ]; then
-            square_numbers
-        elif [ "$TASK" = "Q" ] || [ "$TASK" = "q" ]; then
-            quadratic_sequence
-        fi
+       if [ "$TASK" = "H" ] || [ "$TASK" = "h" ]; then
+           echo "You selected: Hexagonal Numbers"
+           hexagonal_numbers
+       elif [ "$TASK" = "S" ] || [ "$TASK" = "s" ]; then
+           echo "You selected: Square Numbers"
+           square_numbers
+      elif [ "$TASK" = "Q" ] || [ "$TASK" = "q" ]; then
+           echo "You selected: Quadratic Sequence"
+           quadratic_sequence
+      fi
 
-        echo " "
-        read -p 'Would you like to continue with another task? Y/N: ' continue_task
-        if [ "$continue_task" = "Y" ] || [ "$continue_task" = "y" ]; then
-            echo " "
-            echo "Select another task"
-            continue
-        elif [ "$continue_task" = "N" ] || [ "$continue_task" = "n" ]; then
-            exit 0
-        else
-            echo "Invalid response"
-            exit 1
-        fi
+        while true; do
+            read -p 'Would you like to continue with another task? Y/N: ' continue_task
+
+            if [ "$continue_task" = "Y" ] || [ "$continue_task" = "y" ]; then
+                echo " "
+                echo "Select another task"
+                break
+            elif [ "$continue_task" = "N" ] || [ "$continue_task" = "n" ]; then
+                exit 0
+            else
+                echo "Invalid response"
+            fi
+        done
     done
 }
 
